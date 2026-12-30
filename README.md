@@ -12,6 +12,13 @@
 
 </div>
 
+> **这是私有改版仓库 `ywy330/wb2api-desktop`**
+> 基于 [baiyea/workbuddy2api-ui](https://github.com/baiyea/workbuddy2api-ui) `main` 分支 `3870725`（2026-12-18，「优化国内授权、缓存模型目录并按模型处理 14003 限流」）构建，原样保留原作者 MIT 许可与署名。
+> 上游 v0.2.2 安装包止于 2026-12-17（`838af9e`），**没有** 12-18 合入的「国内账号查余额」按钮（`POST /admin/accounts/balance`）；该提交已合入 main 但上游未再发版（无 v0.2.3 tag、Desktop Release 没跑）。
+> 本仓把这份 main 自编译为 Windows x64 + macOS arm64 两个自包含安装包，供内部测试下载，**不修改业务逻辑**（业务代码与上游 `3870725` 一致，见下文）。
+> 未经 Windows 代码签名 / Apple Developer ID 签名与公证；IP 与密钥等环境信息不在此仓库，请只使用本人授权账号。
+
+
 ## 为什么选择 wb2api？
 
 已经有了 WorkBuddy 账号，想把模型用到自己习惯的 AI 应用里？每天还要记得签到、查看活动、检查账号状态？
@@ -68,16 +75,16 @@
 
 ### 在自己的电脑上使用
 
-<a href="https://github.com/baiyea/workbuddy2api-ui/releases">下载地址</a>
+<a href="https://github.com/ywy330/wb2api-desktop/releases">下载地址（本改版 Release `v0.2.2-rev1`）</a>
 安装后常驻系统托盘，网页和API接口只在本机开放。
 
-| 你的电脑                               | 对应安装包                                  |
-| -------------------------------------- | ------------------------------------------- |
-| Apple Silicon Mac，macOS 12 或更新版本 | `wb2api-desktop-macos-arm64-<版本号>.dmg` |
-| Intel Mac，macOS 12 或更新版本         | `wb2api-desktop-macos-x64-<版本号>.dmg`   |
-| Windows x64                            | `wb2api-desktop-windows-x64-<版本号>.exe` |
+| 你的电脑                               | 对应安装包（本改版已提供）                                  | 状态 |
+| -------------------------------------- | ------------------------------------------------------------ | ---- |
+| Apple Silicon Mac，macOS 12 或更新版本 | `wb2api-desktop-macos-arm64-0.2.2.dmg`                       | 已提供（本仓自编译） |
+| Windows x64                            | `wb2api-desktop-windows-x64-0.2.2-selfbuilt.exe`             | 已提供（本仓自编译） |
+| Intel Mac，macOS 12 或更新版本         | `wb2api-desktop-macos-x64-<版本号>.dmg`                      | 未提供，需在 Intel Mac 上按 desktop/README.md 构建 |
 
-桌面端安装包通过 [GitHub Releases](https://github.com/baiyea/workbuddy2api-ui/releases) 提供。目前未配置 Windows 代码签名或 macOS 签名与公证，系统可能提示无法验证开发者。
+两个包均来自本仓 `main`（含 12-18 的「查余额」提交），未配置 Windows 代码签名或 macOS 签名与公证，系统可能提示无法验证开发者。校验值见 Release 的 `SHA256SUMS.txt`。
 
 → [查看桌面端获取、构建及使用说明](desktop/README.md)
 
@@ -248,6 +255,40 @@ Anthropic 新版 SDK 可直接使用 `Authorization: Bearer 你的APIKey` 和 `a
 | 桌面端与 Docker 服务端 | 根据本机使用或服务器运行的需要选择安装方式       |
 
 wb2api 是非官方开源项目，请使用本人授权的账号并遵守上游平台规则。模型、额度与活动是否可用，取决于账号和上游服务；请妥善保管密钥，不要公开分享账号数据或带密钥的日志。
+
+## 本改版说明：为什么写这个改版、和前面几个人写的有什么区别
+
+### 为什么会有这个改版
+
+1. **上游发了 main，但没发安装包。** baiyea/workbuddy2api-ui 的最新 Release 是 v0.2.2（2026-12-17，commit `838af9e`），其 Windows/macOS 安装包里**没有** 2026-12-18 合入 main 的 `3870725`：「国内账号 查余额 按钮 + `POST /admin/accounts/balance` 路由 + 国内模型目录缓存 + 按模型 14003 限流」。
+2. **上游 CI 只测试、不发桌面包。** main 在 `3870725` 之后没有新 tag，Desktop Release workflow 没再运行；所以想要带「查余额」的桌面版，只能自己从 main 编译。
+3. **我们只需要补上这一厘米。** 不是重写，也不是另起炉灶：保留上游全部业务代码与 MIT/AGPL 许可声明，只在 `desktop/build.rs` 放宽了 1 行构建条件（允许在 macOS 主机上交叉编译 Windows 目标时跳过「运行资源架构」断言），并在本机用 Rust 1.90 + cargo-xwin + NSIS 编出两个自包含包。
+4. **内部自用、先私密。** 本仓库设为 private，仅作内部试用与留档；不对外分发，不改成公共镜像或中转站，也不附带任何转售/加壳/卡密。
+
+### 与上游及同类分支的区别（截至 2026-12-30 的 GitHub 公开信息）
+
+| 项目 | 定位 | 最新版本 / 提交 | 安装包形态 | 与本改版的区别 |
+| --- | --- | --- | --- | --- |
+| **本仓 `ywy330/wb2api-desktop`** | baiyea 的桌面改版（私有） | `main` @ `3870725`（2026-12-18）+ 1 行 `build.rs` | **Windows x64 `.exe` + macOS arm64 `.dmg`**（自包含桌面托盘，内置 Go core/console + Python 3.12） | 只补上游已合并但未发布的「查余额」提交；**不自造功能、不改协议**；源码与安装包一一对应 |
+| `baiyea/workbuddy2api-ui`（直接上游） | Web 控制台 + Tauri 桌面端 + Docker | v0.2.2（2026-12-17） | Windows `.exe`、macOS arm64/x64 `.dmg`、Docker | 上游 Release **缺少** 12-18 的「查余额」；本仓就是它 main 的桌面打包 |
+| `linguo2625469/workbuddy2api-panel` | 旧「Panel」系（Web 面板） | v1.13.0（2026-10-08，已停更） | 单文件 Go 二进制 zip/tar（各平台） | 是更早的分支，**没有原生桌面托盘安装包**；已于 2026-10-21 停止维护 |
+| `misakano7545/workbuddy2api-panel` | 上述 Panel 的增强分支 | v2026.12.28.2309 | Go 二进制 zip/tar（6 平台） | 侧重「任务中心 17/18 一键完成 + Web 面板」；**不是桌面安装包**，功能改动比本仓大得多 |
+| `yreidev/workbuddy2api-panel` | 独立重写版（AGPL-3.0） | v1.16.2（2026-12-29） | Go 二进制 zip/tar（5 平台） | 重写管理面板（React）、代理池、外部设备令牌等大量新增能力；许可为 AGPL-3.0，与本仓（MIT/上游许可）不同 |
+
+一句话：**别人做的是「再写一个更大的 Panel」，我们做的是「把 baiyea 上游已合入 main 但没发布的桌面版原样编出来，先让内部用上查余额」。**
+
+### 本仓相对上游的代码改动
+
+**业务代码零改动**：`console/`、`extensions/`、`patches/`、`desktop/src/`、测试与 CI 与上游 `3870725` 完全一致；本仓只改了 `README.md`（本文的改版说明与下载说明）。
+
+两个安装包是在 macOS 主机上用 Rust 1.90 + cargo-xwin 交叉编译 `x86_64-pc-windows-msvc` 目标、加 NSIS 打包得到。交叉编译过程中本地临时放宽过 `desktop/build.rs` 的 `runtime-manifest.json` 架构断言，仅用于本机一次性出包；该临时改动未提交，源码仍与上游一致。按 [desktop/README.md](desktop/README.md) 在对应系统上执行 `prepare.py --target <platform>` + `npm run build` 即可从本仓源码重建同功能安装包。
+
+### 本仓已知边界
+
+- 两个自编译包**未做代码签名/公证**，Windows 可能提示「Windows 已保护你的电脑」，macOS 需在「系统设置 → 隐私与安全性」放行；仅在内部测试环境使用。
+- 本仓未改 `console`/`core` 业务逻辑，所以上游 `3870725` 已有/未有的一切行为（含 `POST /admin/accounts/balance` 需带管理会话 + CSRF + 同源 Origin 的约束）都原样保留。
+- 没有提供 Intel Mac（`x86_64-apple-darwin`）与 Linux 桌面包；需要时按 `desktop/README.md` 在对应平台构建。
+- 本仓不含任何账号、API Key、管理密钥、局域网地址或本机路径。
 
 ## 贡献、开发与来源
 
